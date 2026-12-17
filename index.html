@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SAFRI HAIL: what your rides really cost</title>
+<meta name="description" content="Log every Careem, inDrive, Bykea, Uber or Yango ride. See what you spend each month and what each kilometre costs, and spot a fare that is too high.">
+<meta name="theme-color" content="#173e2f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/favicon-64.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="brand"><img src="img/safri-icon-192.png" alt="" width="30" height="30"><span><b>SAFRI</b> HAIL</span></div>
+  <nav class="tabs" aria-label="Sections"><button data-t="home" aria-current="page">Home</button><button data-t="log">Rides</button><button data-t="more">Insights</button></nav></header>
+<main id="main"></main>
+<button class="fab" id="add" aria-label="Add a ride">+ Add ride</button>
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
