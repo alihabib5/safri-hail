@@ -119,13 +119,14 @@ async function scanWork(files,show,setP,cleanup){
   if(!p.rows.length)return show(`<div class="check">No rides found. Use a clear screenshot of one ride's receipt or summary, where the fare is shown. Or add it by hand.</div><button type="button" class="pri" data-act="add" style="width:100%;margin-top:10px">Add by hand</button>`);
   scanRows=p.rows;scanReview();
 }
+const scanBlocked=x=>!x.trip||x.issues.includes("app");
 function scanReview(){
-  const ready=scanRows.filter(x=>x.trip).length,fix=scanRows.length-ready;
+  const ready=scanRows.filter(x=>!scanBlocked(x)).length,fix=scanRows.length-ready;
   const rowHtml=(x,i)=>{
     const d=x.draft,money=x.trip?H.pk(H.total(x.trip)):(d.fare?"Rs "+esc(d.fare):"Rs ?");
-    const tag=x.trip?(x.issues.includes("distance")?`<span class="t wn">no distance</span>`:`<span class="t ok">ready</span>`):`<span class="t wn">needs you</span>`;
+    const tag=!x.trip?`<span class="t wn">needs you</span>`:x.issues.includes("app")?`<span class="t wn">which app?</span>`:x.issues.includes("distance")?`<span class="t wn">no distance</span>`:`<span class="t ok">ready</span>`;
     const sub=[d.date&&dayName(d.date),d.km&&d.km+" km",(d.from||d.to)&&((d.from||"?")+" → "+(d.to||"?"))].filter(Boolean).join(" · ");
-    return `<div class="row"><span class="l"><b>${esc(d.service)} ${tag}</b><span class="mute">${esc(sub||"tap Fix to complete")}</span></span><span class="r"><b>${money}</b>${x.trip?"":` <button type="button" data-fix="${i}" style="min-height:40px;padding:0 12px">Fix</button>`}</span></div>`;
+    return `<div class="row"><span class="l"><b>${esc(d.service)} ${tag}</b><span class="mute">${esc(sub||"tap Fix to complete")}</span></span><span class="r"><b>${money}</b>${scanBlocked(x)?` <button type="button" data-fix="${i}" style="min-height:40px;padding:0 12px">Fix</button>`:""}</span></div>`;
   };
   sheet(`<h1 id="sheet-h" style="font-size:22px">${scanRows.length} ride${scanRows.length===1?"":"s"} found</h1>
   <p class="hint">${ready} ready to add${fix?", "+fix+" need a detail from you":""}. Anything unclear is marked; nothing is guessed. Check the figures against your app.</p>
@@ -134,7 +135,7 @@ function scanReview(){
   <button type="button" data-act="close" style="width:100%;margin-top:10px">Cancel</button>`);
 }
 function scanAdd(){
-  const ready=scanRows.filter(x=>x.trip).map(x=>x.trip);
+  const ready=scanRows.filter(x=>!scanBlocked(x)).map(x=>x.trip);
   const m=H.merge(trips,ready);trips=m.trips;save();scanRows=[];closeSheet();render();
   toast(`Added ${m.added} ride${m.added===1?"":"s"}${m.skipped?", "+m.skipped+" already here":""}.`);
 }
@@ -158,7 +159,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="own"){own=H.num(e.target.value)||0;localStorage.setItem("hail-own-perkm",own);clearTimeout(window._o);window._o=setTimeout(()=>{if(tab==="more"){const v=e.target.value;render();const n=$("#own");n.value=v;n.focus()}},700)}
 });
 document.addEventListener("change",async e=>{
-  if(e.target.id==="shot"&&e.target.files.length){const f=e.target.files;e.target.value="";return runScan(f)}
+  if(e.target.id==="shot"&&e.target.files.length){const f=[...e.target.files];e.target.value="";return runScan(f)}
   if(e.target.id!=="imp"||!e.target.files[0])return;
   const r=H.parseJson(await e.target.files[0].text());e.target.value="";
   if(r.error)return toast(r.error);

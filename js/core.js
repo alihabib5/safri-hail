@@ -103,6 +103,9 @@ function parseReceipt(text,today){
   const low=T.toLowerCase();
   const apps=[["Careem",/careem/],["inDrive",/in\s?driv/],["Bykea",/bykea|byke/],["Yango",/yango/],["Uber",/\buber\b/]];
   let service="Other";for(const[n,re]of apps)if(re.test(low)){service=n;break}
+  /* inDrive's receipt screen shows no "inDrive" text, only its logo. Fall back to its distinctive wording. */
+  if(service==="Other"){const marks=[/repeat ride/,/return route/,/\bi paid\b/,/total paid/,/remove from history/,/name your price/].filter(re=>re.test(low)).length;if(marks>=2)service="inDrive"}
+  const appKnown=service!=="Other";
   const money=[];const re=/(?:rs\.?|pkr|rupees)\s*([\d][\d,]*(?:\.\d+)?)|([\d][\d,]*(?:\.\d+)?)\s*(?:rs\b|pkr|rupees)/gi;
   let m;while((m=re.exec(T))){const v=parseFloat((m[1]||m[2]).replace(/,/g,""));if(v>=20&&v<=200000)money.push(v)}
   let fare=null,uncertain=false,tip=0;
@@ -117,7 +120,7 @@ function parseReceipt(text,today){
   let km=null;const dm=T.match(/([\d]+(?:\.\d+)?)\s*(?:km\b|kilom)/i);if(dm){const v=parseFloat(dm[1]);if(v>0&&v<3000)km=v}
   const date=parseDate(low,today);
   if(fare==null&&service==="Other"&&km==null)return null;
-  return{service,date,fare,tip,km,from:"",to:"",mins:null,uncertain:uncertain||date==null};
+  return{service,date,fare,tip,km,from:"",to:"",mins:null,appKnown,uncertain:uncertain||date==null};
 }
 
 /* Turn what the screenshot reader returned into checked rows for the review screen.
@@ -133,10 +136,12 @@ function prepScan(items){
     if(it.date==null||it.date==="")issues.push("date");
     if(it.fare==null)issues.push("fare");
     if(it.km==null)issues.push("distance");
+    if(it.appKnown===false)issues.push("app");
     if(it.uncertain)issues.push("unclear");
     return{draft,trip:r.trip||null,error:r.trip?null:r.error,issues};
   });
-  return{rows,ready:rows.filter(x=>x.trip).length,fix:rows.filter(x=>!x.trip).length};
+  const blocked=x=>!x.trip||x.issues.includes("app");
+  return{rows,ready:rows.filter(x=>!blocked(x)).length,fix:rows.filter(blocked).length};
 }
 const api={SERVICES,KEY,makeTrip,total,perKm,median,summary,byMonth,byService,fareCheck,cheapest,ownCarCompare,exportJson,parseJson,merge,exportCsv,prepScan,parseReceipt,pk,today,uid,r2,num};
 if(typeof module!=="undefined")module.exports=api;else root.Hail=api;

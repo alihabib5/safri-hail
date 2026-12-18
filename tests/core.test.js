@@ -81,3 +81,16 @@ assert.equal(H.prepScan([H.parseReceipt("Careem Rs 500 2 km",today)]).rows[0].tr
 // the parser output flows straight into prepScan
 const pr=H.prepScan([p1,p2,p4]);assert.equal(pr.ready,2);assert.equal(pr.fix,1);
 console.log("RECEIPT PARSER TESTS PASS");
+
+// --- real inDrive receipt (actual OCR text from a user screenshot, 18 Dec 2026) ---
+const indriveOCR="2255 M0© ® NE RR all al 49% =\n¢« Mon, 07 Dec 2026\n13:03\n@eegb / \\ =\nCity ride a.\nRide - Completed - 00\n8 Lawrence Road 36 13:07\n[|] Khalid Watch 13:37\nCompany Shahalam\nMarket\n[C) Duration ns Distance\n30 min 3.6 km\nJohn\nVv Orange Rickshaw (Bajaj,Piaggio, TVS)\nSiwa, CAS4515\n=] =) C es\nReceipt Support Repeat ride Return\nroute\n| paid\nFare PKR 312.00\nWN Total paid PKR 312.00\nRemove from history\n[1 ®) 4\n";
+const ri=H.parseReceipt(indriveOCR,"2026-12-18");
+assert.equal(ri.service,"inDrive","inDrive recognised from receipt wording, no logo text");
+assert.equal(ri.date,"2026-12-07");assert.equal(ri.fare,312);assert.equal(ri.km,3.6);assert.equal(ri.appKnown,true);
+// a ride with no app name and no inDrive markers -> appKnown false -> prepScan treats it as needs-you
+const unknown=H.parseReceipt("Trip complete\nFare Rs 450\n6 km\n5 Dec 2026","2026-12-18");
+assert.equal(unknown.service,"Other");assert.equal(unknown.appKnown,false);
+const pr2=H.prepScan([ri,unknown]);
+assert.equal(pr2.ready,1,"inDrive ride ready, unknown-app ride held for confirmation");assert.equal(pr2.fix,1);
+assert.ok(pr2.rows[1].issues.includes("app"));assert.ok(pr2.rows[1].trip,"unknown-app row still has a valid trip to confirm");
+console.log("REAL RECEIPT TESTS PASS");
