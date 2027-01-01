@@ -8,10 +8,13 @@ const pk=n=>"Rs "+Math.round(n).toLocaleString("en-PK");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 
+/* A day that exists: 31 February is refused, not moved to March */
+const realDay=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||""))return false;const d=new Date(s+"T00:00:00Z");return!isNaN(d)&&d.toISOString().slice(0,10)===s};
+
 /* Check one trip typed in a form. Returns {trip} or {error}. */
 function makeTrip(f){
   const fare=num(f.fare),km=f.km===""||f.km==null?null:num(f.km),tip=f.tip===""||f.tip==null?0:num(f.tip);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||""))return{error:"Pick the date of the ride."};
+  if(!realDay(f.date))return{error:"Pick the date of the ride."};
   if(f.date>today())return{error:"That date is in the future."};
   if(!SERVICES.includes(f.service))return{error:"Choose the app you used."};
   if(!(fare>0)||fare>200000)return{error:"Enter what you paid (the fare), in rupees."};
