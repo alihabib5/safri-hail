@@ -2,6 +2,7 @@ const assert=require('assert'),H=require('../js/core.js');
 const mk=(o)=>H.makeTrip({date:"2026-12-10",service:"Careem",fare:"500",km:"10",...o});
 // validation
 assert.match(H.makeTrip({date:"",service:"Careem",fare:"5"}).error,/date/);
+for(const d of["2026-02-31","2026-13-01","2026-00-10"])assert.match(mk({date:d}).error,/date/);assert.ok(mk({date:"2024-02-29"}).trip);
 assert.match(H.makeTrip({date:"2999-01-01",service:"Careem",fare:"5"}).error,/future/);
 assert.match(mk({service:"Taxi"}).error,/app/);
 assert.match(mk({fare:"0"}).error,/paid/);assert.match(mk({fare:"abc"}).error,/paid/);
